@@ -33,16 +33,7 @@ jobs:
           OTASK_ABIS: arm64-v8a,armeabi-v7a
         run: npx expo prebuild --platform android --no-install
       - name: Give Gradle more memory (Skia + Reanimated are big)
-        run: echo 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g' >> android/gradle.properties
-      - name: Pre-generate Expo inline modules (prints the real error if it fails)
-        working-directory: android
-        run: |
-          E="$GITHUB_WORKSPACE/node_modules/expo/android"
-          mkdir -p "$E/build/inline/modules" "$E/src/main/java/inline/modules"
-          node --no-warnings --eval "require('expo/bin/autolinking')" expo-modules-autolinking mirror-kotlin-inline-modules \
-            --kotlin-files-mirror-directory "$E/src/main/java/inline/modules" \
-            --inline-modules-list-directory "$E/build/inline/modules" \
-            --watched-directories-serialized '[]'
+        run: printf '\norg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g\n' >> android/gradle.properties
       - name: Build release APK (arm64 + armeabi-v7a covers virtually all phones)
         working-directory: android
         run: |
