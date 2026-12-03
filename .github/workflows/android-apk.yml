@@ -1,0 +1,52 @@
+# Builds an installable Android APK on GitHub's servers (no Expo account needed).
+#  - Run it by hand:  Actions tab -> "Build Android APK" -> Run workflow, then download the artifact.
+#  - Or push a tag:   git tag v1.0.0 && git push --tags   -> the APK is attached to a GitHub Release.
+# The APK is signed with the standard debug key, which is fine for installing on your own phone.
+# (Google Play needs a proper upload key and an AAB; see README -> "Publishing".)
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - name: Generate the native Android project
+        env:
+          OTASK_ABIS: arm64-v8a,armeabi-v7a
+        run: npx expo prebuild --platform android --no-install
+      - name: Give Gradle more memory (Skia + Reanimated are big)
+        run: echo 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g' >> android/gradle.properties
+      - name: Build release APK (arm64 + armeabi-v7a covers virtually all phones)
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+      - name: Name the file
+        run: cp android/app/build/outputs/apk/release/app-release.apk otask.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: otask-apk
+          path: otask.apk
+      - name: Attach to the GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: otask.apk
+          body_path: RELEASE_NOTES.md
+          generate_release_notes: true

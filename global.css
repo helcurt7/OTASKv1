@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper-ink: 17 17 17;
+  --cyber-accent: 0 240 255;
+}
