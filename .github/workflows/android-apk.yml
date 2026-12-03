@@ -30,15 +30,15 @@ jobs:
       - run: npm ci
       - name: Generate the native Android project
         env:
-          OTASK_ABIS: arm64-v8a,armeabi-v7a
+          OTASK_ABIS: arm64-v8a
         run: npx expo prebuild --platform android --no-install
       - name: Give Gradle more memory (Skia + Reanimated are big)
-        run: printf '\norg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g\n' >> android/gradle.properties
-      - name: Build release APK (arm64 + armeabi-v7a covers virtually all phones)
+        run: printf '\norg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m\n' >> android/gradle.properties
+      - name: Build release APK (arm64 = virtually all phones from the last ~8 years)
         working-directory: android
         run: |
           set -o pipefail
-          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a 2>&1 | tee ../build.log
+          ./gradlew assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a 2>&1 | tee ../build.log
       - name: Show the error summary (only if the build failed)
         if: failure()
         run: |
