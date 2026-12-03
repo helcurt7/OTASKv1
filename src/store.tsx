@@ -34,6 +34,7 @@ function load(): Persisted {
       if (!p.weeks[cur]) p.weeks[cur] = emptyWeek(cur);
       Object.values(p.weeks).forEach(normalizeWeek);
       p.notes ??= [];
+      p.northInk ??= [];
       // The header is permanent (same on every week). Carry over this week's old header once.
       p.header ??= { text: p.weeks[cur].headerNotes || HEADER_DEFAULT, ink: p.weeks[cur].headerInk ?? [] };
       // Upcoming is permanent now: lift this week's old items into the global list once.
@@ -50,7 +51,7 @@ function load(): Persisted {
   const cur = weekKeyOf(new Date());
   return {
     weeks: { [cur]: demoWeek(cur) }, northStar: defaultNorthStar(), mode: 'paper', settings: { ...fixSettings(), welcomed: false }, notes: [],
-    header: { text: HEADER_DEFAULT, ink: [] }, events: [{ id: uid(), title: 'Hackathon', date: '', done: false }], scratch: '',
+    header: { text: HEADER_DEFAULT, ink: [] }, northInk: [], events: [{ id: uid(), title: 'Hackathon', date: '', done: false }], scratch: '',
     layout: defaultLayout(), labels: {}, templates: [],
   };
 }
@@ -164,6 +165,15 @@ function makeActions(mutate: Mut, getDayIdx: () => number, getWeekKey: () => str
       s.done = !s.done; if (s.done) log(d, s.text);
     }),
     addKill: (text: string) => mutate((_, __, d) => { log(d, text); }),
+    renameNorthStar: (id: number, label: string) => mutate((p) => { const n = p.northStar.find((x) => x.id === id); if (n) n.label = label; }),
+    addNorthStar: (label: string) => mutate((p) => { p.northStar.push({ id: uid(), label, status: 'queued' }); }),
+    removeNorthStar: (id: number) => mutate((p) => { p.northStar = p.northStar.filter((x) => x.id !== id); }),
+    moveNorthStar: (id: number, dir: -1 | 1) => mutate((p) => {
+      const i = p.northStar.findIndex((x) => x.id === id), j = i + dir;
+      if (i < 0 || j < 0 || j >= p.northStar.length) return;
+      [p.northStar[i], p.northStar[j]] = [p.northStar[j], p.northStar[i]];
+    }),
+    setNorthInk: (s: Stroke[]) => mutate((p) => { p.northInk = s; }),
     cycleNorthStar: (id: number) => mutate((p) => {
       const order = ['queued', 'active', 'done'] as const;
       const n = p.northStar.find((x) => x.id === id); if (n) n.status = order[(order.indexOf(n.status) + 1) % 3];
@@ -201,7 +211,7 @@ type Ctx = {
 
 const C = createContext<Ctx>(null as unknown as Ctx);
 export const useApp = () => useContext(C);
-const NO_UI: Ui = { customize: false, addBlock: null, sheet: null, hand: null, gym: null, notes: null, settings: false, cover: false, review: false, search: false, report: false, timers: false, calendar: false, notepad: null };
+const NO_UI: Ui = { customize: false, addBlock: null, sheet: null, hand: null, gym: null, notes: null, settings: false, cover: false, review: false, search: false, report: false, timers: false, calendar: false, notepad: null, northstar: false };
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<Persisted>(load);
@@ -357,7 +367,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setData((p) => {
       const w = emptyWeek(cur);
       w.routines = [{ id: uid(), title: 'routine', exercises: [] }]; w.upcoming = [];
-      return { ...p, weeks: { [cur]: w }, events: [], notes: [], scratch: '', header: { text: '', ink: [] }, northStar: defaultNorthStar() };
+      return { ...p, weeks: { [cur]: w }, events: [], notes: [], scratch: '', header: { text: '', ink: [] }, northInk: [], northStar: defaultNorthStar() };
     });
     setWeekKey(cur); setDayIdx(todayIdx());
   }, []);
@@ -377,7 +387,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const cur = weekKeyOf(new Date());
       Object.values(p.weeks).forEach(normalizeWeek);
       p.notes ??= [];
-      p.header ??= { text: HEADER_DEFAULT, ink: [] };
+      p.header ??= { text: HEADER_DEFAULT, ink: [] }; p.northInk ??= [];
       p.events ??= []; p.scratch ??= '';
       p.settings = fixSettings(p.settings);
       setCalendarPrefs(p.settings.weekStart, p.settings.weekDays);

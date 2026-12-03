@@ -47,7 +47,7 @@ export type Ui = {
   notes: 'board' | number | null;
   settings: boolean; cover: boolean; review: boolean; search: boolean;
   report: boolean; timers: boolean; calendar: boolean; customize: boolean; addBlock: Column | null;
-  notepad: null | 'list' | number; // 'list' or the id of the note being edited
+  notepad: null | 'list' | number; northstar: boolean; // 'list' or the id of the note being edited
 };
 export type Note = { id: number; title: string; body: string; ink: Stroke[]; created: number; updated: number };
 export type Settings = { preplanNotice: boolean; paper: 'lined' | 'dotted' | 'grid' | 'plain'; cream: boolean; weeklyBackup: boolean; lastBackup: number; timerPresets: number[];
@@ -69,5 +69,5 @@ export type Layout = { left: BlockCfg[]; center: BlockCfg[]; drawer: BlockCfg[] 
 export type Column = keyof Layout;
 export type Template = { id: string; name: string; blurb?: string; layout: Layout; labels: Record<string, string>; weekDays?: 5 | 7 };
 
-export type Persisted = { weeks: Record<string, Week>; northStar: NorthNode[]; mode: Mode; settings: Settings; notes: Note[]; header: { text: string; ink: Stroke[] }; events: EventItem[]; scratch: string;
+export type Persisted = { weeks: Record<string, Week>; northStar: NorthNode[]; mode: Mode; settings: Settings; notes: Note[]; header: { text: string; ink: Stroke[] }; northInk: Stroke[]; events: EventItem[]; scratch: string;
   layout: Layout; labels: Record<string, string>; templates: Template[] };

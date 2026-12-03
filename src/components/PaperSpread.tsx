@@ -265,12 +265,13 @@ function DaysBlock({ cfg }: { cfg: BlockCfg }) {
 }
 
 function NorthStarBlock({ cfg }: { cfg: BlockCfg }) {
-  const { data, act, label } = useApp();
+  const { data, act, label, setUi } = useApp();
   const k = KS[cfg.size];
   return (
     <View style={{ borderTopWidth: 2.5, borderColor: INK }} className="pt-1.5">
       <View className="flex-row items-center justify-between mb-1">
         <View style={openBottom} className="px-2 py-0.5 bg-white"><T className="text-[13px]">{label('northstar')}</T></View>
+        <Pressable onPress={() => setUi({ northstar: true })} hitSlop={8}><T className="text-[12px]">✎ edit</T></Pressable>
         <Svg width={18} height={18} viewBox="0 0 24 24">
           <Circle cx="12" cy="12" r="9" stroke={INK} strokeWidth={1.8} fill="none" />
           <Polygon points="12 3 14.2 9.8 21 12 14.2 14.2 12 21 9.8 14.2 3 12 9.8 9.8 12 3" stroke={INK} strokeWidth={1.8} fill="none" strokeLinejoin="round" />
@@ -285,6 +286,10 @@ function NorthStarBlock({ cfg }: { cfg: BlockCfg }) {
             {i < data.northStar.length - 1 && <Text className="font-mono-b text-[11px] text-paper-ink leading-[12px]">↓</Text>}
           </React.Fragment>
         ))}
+        {data.northInk.length > 0 && (
+          <Pressable onPress={() => setUi({ northstar: true })} style={{ marginTop: 6, borderTopWidth: 1.2, borderColor: INK, paddingTop: 4 }}>
+            <InkThumb strokes={data.northInk} srcW={340} srcH={220} w={Math.round(190 * k)} h={Math.round(123 * k)} />
+          </Pressable>)}
       </View>
     </View>
   );

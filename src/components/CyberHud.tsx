@@ -280,7 +280,7 @@ function DoneLogTab() {
 
 /* ----------------------------- TAB 3 — NORTH STAR ----------------------------- */
 function NorthStarTab() {
-  const { week, data, act } = useApp();
+  const { week, data, act, setUi } = useApp();
   const banked = week.days.filter((d) => d.h && isDone(d.h)).length;
   const all = [...week.bounties, ...week.days.flatMap((d) => d.normalTasks)];
   const cleared = all.filter(isDone).length;
@@ -304,8 +304,9 @@ function NorthStarTab() {
             <Text className="font-mono text-[9.5px] uppercase text-cyber-cyan">Novelty → Depth Trajectory</Text>
             <Text className="font-cyber-b text-base text-white">North Star Node Chain</Text>
           </View>
-          <Text className="font-mono text-[10px] text-cyber-dim">Tap to cycle</Text>
+          <Pressable onPress={() => setUi({ northstar: true })} className="px-2.5 py-1 rounded-lg border border-cyber-cyan/50 bg-cyber-card"><Text className="font-mono-b text-[10px] text-cyber-cyan">✎ EDIT</Text></Pressable>
         </View>
+        <Text className="font-mono text-[10px] text-cyber-dim mt-1">Tap a step to cycle its state</Text>
         <View className="items-center py-2">
           {data.northStar.map((n, i) => {
             const done = n.status === 'done', act_ = n.status === 'active';
@@ -322,6 +323,10 @@ function NorthStarTab() {
             );
           })}
         </View>
+        {data.northInk.length > 0 && (
+          <Pressable onPress={() => setUi({ northstar: true })} className="items-center pt-2 border-t border-cyber-line2">
+            <InkThumb strokes={data.northInk} srcW={340} srcH={220} w={260} h={168} color={CYAN} />
+          </Pressable>)}
       </Card>
     </ScrollView>
   );

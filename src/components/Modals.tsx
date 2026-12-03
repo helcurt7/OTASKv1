@@ -78,14 +78,14 @@ export function PenColors() {
 }
 
 /** Fixed-size pen pad (ruled). Strokes are kept in this pad's own coordinates. */
-export function InkPad({ strokes, onChange, w, h, guide }: { strokes: Stroke[]; onChange: (s: Stroke[]) => void; w: number; h: number; guide?: boolean }) {
+export function InkPad({ strokes, onChange, w, h, guide, hint = 'draw the motion ✎' }: { strokes: Stroke[]; onChange: (s: Stroke[]) => void; w: number; h: number; guide?: boolean; hint?: string }) {
   const { pen, setPen } = useApp();
   const [tool, setTool] = useState<InkTool>('draw');
   return (
     <View>
       <View style={{ width: w, height: h, borderWidth: 1.8, borderColor: INK, backgroundColor: '#fff', alignSelf: 'center', overflow: 'hidden' }}>
         {Array.from({ length: Math.floor(h / 26) }, (_, i) => <View key={i} style={{ position: 'absolute', left: 0, right: 0, top: (i + 1) * 26, height: 1, backgroundColor: RULE }} />)}
-        {guide && <Text style={{ position: 'absolute', alignSelf: 'center', top: h / 2 - 12, color: RULE, fontSize: 14 }} className="font-hand">draw the motion ✎</Text>}
+        {guide && <Text style={{ position: 'absolute', alignSelf: 'center', top: h / 2 - 12, color: RULE, fontSize: 14 }} className="font-hand">{hint}</Text>}
         <InkCanvas strokes={strokes} onChange={onChange} tool={tool} color={pen.color} hl={pen.hl} />
       </View>
       <View className="flex-row justify-center mt-2 flex-wrap" style={{ gap: 6 }}>
@@ -784,7 +784,7 @@ function TypingOverlay() {
 function TypingHost() {
   const req = useTyping();
   const { ui } = useApp();
-  const anyOpen = !!(ui.sheet || ui.hand || ui.gym || ui.notes !== null || ui.settings || ui.cover || ui.review || ui.report || ui.timers || ui.calendar || ui.customize || ui.addBlock || ui.search || ui.notepad !== null);
+  const anyOpen = !!(ui.sheet || ui.hand || ui.gym || ui.notes !== null || ui.settings || ui.cover || ui.review || ui.report || ui.timers || ui.calendar || ui.customize || ui.northstar || ui.addBlock || ui.search || ui.notepad !== null);
   if (!req || anyOpen) return null;
   return <Modal transparent animationType="fade" onRequestClose={closeTyping}><TypingPanel req={req} /></Modal>;
 }
@@ -796,6 +796,53 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
       {!!hint && <Text className="font-mono text-[10px] text-paper-mute mb-2">{hint}</Text>}
       {children}
     </View>
+  );
+}
+
+/** North Star — rename / add / reorder the steps and draw your path for the year. */
+function NorthStarModal() {
+  const { data, act, closeUi } = useApp();
+  const { width } = useWindowDimensions();
+  const pw = Math.min(width - 28, 560);
+  const next = { queued: 'active', active: 'done', done: 'queued' } as const;
+  const sym = { queued: '○', active: '◐', done: '●' } as const;
+  const rename = (id: number, cur: string) => openTyping({ title: 'Step name', initial: cur, placeholder: 'e.g. Ship my first app', submitLabel: 'Save',
+    onSubmit: (t) => { if (t.trim()) act.renameNorthStar(id, t.trim()); } });
+  const add = () => openTyping({ title: 'New step', initial: '', placeholder: 'Where is your path going next?', submitLabel: 'Add',
+    onSubmit: (t) => { if (t.trim()) act.addNorthStar(t.trim()); } });
+  const [locked, setLocked] = useState(false);
+  return (
+    <Modal animationType="slide" onRequestClose={closeUi}>
+      <FullPage>
+        <View className="flex-row items-center justify-between px-3 pb-2" style={{ borderBottomWidth: 2.5, borderColor: INK }}>
+          <Pressable onPress={closeUi} hitSlop={8}><Text className="font-mono-b text-[13px] text-paper-ink">✕ Close</Text></Pressable>
+          <Text className="font-hand text-[22px] text-paper-ink">✦ north star</Text>
+          <View style={{ width: 52 }} />
+        </View>
+        <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!locked} contentContainerStyle={{ padding: 14, paddingBottom: 80, alignItems: 'center' }}>
+          <View style={{ width: pw }}>
+            <Section title="My path" hint="Tap a name to rename it. Tap the circle to change its state (○ queued · ◐ active · ● done).">
+              {data.northStar.map((n, i) => (
+                <View key={n.id} style={{ borderWidth: 1.8, borderColor: INK, backgroundColor: PAPER, marginBottom: 6, padding: 8, gap: 8 }} className="rounded flex-row items-center">
+                  <Pressable onPress={() => act.cycleNorthStar(n.id)} hitSlop={6}><Text className="text-[20px] text-paper-ink">{sym[n.status]}</Text></Pressable>
+                  <Pressable onPress={() => rename(n.id, n.label)} style={{ flex: 1 }}><Text className="font-hand text-[18px] text-paper-ink">{n.label || '(untitled)'}</Text></Pressable>
+                  <Pressable onPress={() => act.moveNorthStar(n.id, -1)} hitSlop={6}><Text className={`font-mono-b text-[15px] ${i === 0 ? 'text-paper-mute' : 'text-paper-ink'}`}>↑</Text></Pressable>
+                  <Pressable onPress={() => act.moveNorthStar(n.id, 1)} hitSlop={6}><Text className={`font-mono-b text-[15px] ${i === data.northStar.length - 1 ? 'text-paper-mute' : 'text-paper-ink'}`}>↓</Text></Pressable>
+                  <Pressable onPress={async () => { if (await ask('Remove this step?', `“${n.label}” will be removed from your path.`, 'Remove')) act.removeNorthStar(n.id); }} hitSlop={6}><Text className="font-mono-b text-[14px] text-paper-mute">✕</Text></Pressable>
+                </View>
+              ))}
+              <View className="mt-1"><Btn label="＋ Add a step" onPress={add} /></View>
+            </Section>
+            <Section title="Draw my year" hint="Sketch your road for this year — milestones, a mountain, a map, anything. It also shows on your page.">
+              <ScrollLock.Provider value={setLocked}>
+                <InkPad strokes={data.northInk} onChange={act.setNorthInk} w={340} h={220} guide hint="draw your road for the year ✎" />
+              </ScrollLock.Provider>
+            </Section>
+          </View>
+        </ScrollView>
+        <TypingOverlay />
+      </FullPage>
+    </Modal>
   );
 }
 
@@ -952,5 +999,5 @@ function AddBlockModal() {
 
 export function Modals() {
   const { ui } = useApp();
-  return (<><TypingHost />{ui.sheet && <TaskSheet />}{ui.hand && <HandModal />}{ui.gym !== null && <GymEditor />}{ui.notes !== null && <NotesModal />}{ui.settings && <SettingsModal />}{ui.cover && <CoverModal />}{ui.review && <ReviewModal />}{ui.report && <ReportModal />}{ui.timers && <TimersModal />}{ui.calendar && <CalendarModal />}{ui.search && <SearchModal />}{ui.customize && <CustomizeModal />}{ui.addBlock && <AddBlockModal />}{ui.notepad !== null && <NotepadModal key={String(ui.notepad)} />}</>);
+  return (<><TypingHost />{ui.sheet && <TaskSheet />}{ui.hand && <HandModal />}{ui.gym !== null && <GymEditor />}{ui.notes !== null && <NotesModal />}{ui.settings && <SettingsModal />}{ui.cover && <CoverModal />}{ui.review && <ReviewModal />}{ui.report && <ReportModal />}{ui.timers && <TimersModal />}{ui.calendar && <CalendarModal />}{ui.search && <SearchModal />}{ui.customize && <CustomizeModal />}{ui.northstar && <NorthStarModal />}{ui.addBlock && <AddBlockModal />}{ui.notepad !== null && <NotepadModal key={String(ui.notepad)} />}</>);
 }
